@@ -9,12 +9,19 @@ const generateToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
 
 // ================= EMAIL TRANSPORTER (same file) =================
+// NOTE: service:'gmail' kabhi kabhi IPv6 address (2607:f8b0:...) pe connect
+// karne ki koshish karta hai, aur Render/Railway jaise hosts par IPv6 kaam
+// nahi karta -> ENETUNREACH error. Isliye explicit host/port + family:4
+// (force IPv4) use kar rahe hain.
 const transporter = nodemailer.createTransport({
-  service: 'gmail', // Gmail use kar rahe hain. Agar koi aur service (SendGrid/Resend/Mailgun) use karni ho to yahan change karein
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true, // port 465 ke liye true, 587 ke liye false hota
   auth: {
     user: process.env.EMAIL_USER, // .env mein set karein
     pass: process.env.EMAIL_PASS, // Gmail App Password (16-digit), normal password nahi chalega
   },
+  family: 4, // force IPv4 - ye line ENETUNREACH error fix karti hai
 });
 
 async function sendOtpEmail(toEmail, otp, userName) {
