@@ -1,11 +1,48 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
 
 const generateToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
+
+// ================= EMAIL TRANSPORTER (same file) =================
+const transporter = nodemailer.createTransport({
+  service: 'gmail', // Gmail use kar rahe hain. Agar koi aur service (SendGrid/Resend/Mailgun) use karni ho to yahan change karein
+  auth: {
+    user: process.env.EMAIL_USER, // .env mein set karein
+    pass: process.env.EMAIL_PASS, // Gmail App Password (16-digit), normal password nahi chalega
+  },
+});
+
+async function sendOtpEmail(toEmail, otp, userName) {
+  try {
+    await transporter.sendMail({
+      from: `"Vistafluence" <${process.env.EMAIL_USER}>`,
+      to: toEmail,
+      subject: 'Password Reset OTP - Vistafluence',
+      html: `
+        <div style="font-family: sans-serif; padding: 24px; background: #0A0A0A; color: #FFFFFF; border-radius: 12px;">
+          <h2 style="color: #FFFFFF;">Hi ${userName || 'there'},</h2>
+          <p style="color: rgba(255,255,255,0.7);">Aapka password reset OTP hai:</p>
+          <h1 style="letter-spacing: 6px; color: #E8C87A;">${otp}</h1>
+          <p style="color: rgba(255,255,255,0.5); font-size: 13px;">
+            Ye OTP 10 minute mein expire ho jayega. Agar aapne ye request nahi ki thi,
+            to is email ko ignore karein — aapka account safe hai.
+          </p>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    console.error('Email send error:', err);
+    return false;
+  }
+}
+
+// ================= REGISTER =================
 router.post('/register', async (req, res) => {
   try {
     const { role, email, password, name, niche, platforms, ratePerPromotion,
@@ -28,6 +65,8 @@ router.post('/register', async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
+// ================= LOGIN =================
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -44,8 +83,8 @@ router.post('/login', async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
-// ================= NEW: FORGOT PASSWORD (same file) =================
 
+// ================= FORGOT PASSWORD (same file) =================
 router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
@@ -74,6 +113,7 @@ router.post('/forgot-password', async (req, res) => {
   }
 });
 
+// ================= RESET PASSWORD =================
 router.post('/reset-password', async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
@@ -107,6 +147,7 @@ router.post('/reset-password', async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
 router.get('/me', protect, (req, res) => {
   res.json({ success: true, user: req.user });
 });
