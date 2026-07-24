@@ -44,6 +44,69 @@ router.post('/login', async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+// ================= NEW: FORGOT PASSWORD (same file) =================
+
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email zaroori hai' });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Is email se koi account nahi mila' });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    user.resetOtp = otp;
+    user.resetOtpExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes
+    await user.save();
+
+    const emailSent = await sendOtpEmail(user.email, otp, user.name);
+    if (!emailSent) {
+      return res.status(500).json({ success: false, message: 'Email bhejne mein error aayi, dobara try karein' });
+    }
+
+    res.json({ success: true, message: 'OTP aapke email par bhej diya gaya hai' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Sabhi fields zaroori hain' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password kam se kam 6 characters ka ho' });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user || !user.resetOtp || !user.resetOtpExpiry) {
+      return res.status(400).json({ success: false, message: 'OTP request nahi mili, dobara try karein' });
+    }
+
+    if (user.resetOtp !== otp) {
+      return res.status(400).json({ success: false, message: 'OTP galat hai' });
+    }
+
+    if (user.resetOtpExpiry < Date.now()) {
+      return res.status(400).json({ success: false, message: 'OTP expire ho gaya, naya OTP mangwayein' });
+    }
+
+    user.password = newPassword; // pre-save hook automatically hash kar dega
+    user.resetOtp = null;
+    user.resetOtpExpiry = null;
+    await user.save();
+
+    res.json({ success: true, message: 'Password successfully reset ho gaya' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
 router.get('/me', protect, (req, res) => {
   res.json({ success: true, user: req.user });
 });
