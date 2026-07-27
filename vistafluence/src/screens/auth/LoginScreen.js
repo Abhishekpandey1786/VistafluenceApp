@@ -10,7 +10,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   ScrollView,
-  Platform
+  Platform,
+  Modal
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 
@@ -25,7 +26,8 @@ const T = {
   sub: 'rgba(255,255,255,0.6)',
   teal: '#00C9A7',
 };
-const BACKEND_URL = 'https://vistafluenceapp.onrender.com/api/auth/login'; 
+
+const API_BASE = 'https://vistafluenceapp.onrender.com/api/auth';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -35,6 +37,29 @@ export default function LoginScreen({ navigation }) {
 
   const { login, loginContext = login } = useAuth();
 
+  // ---- Forgot Password Modal State ----
+  const [modalVisible, setModalVisible] = useState(false);
+  const [step, setStep] = useState(1); // 1 = email, 2 = otp, 3 = new password
+  const [fpEmail, setFpEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fpLoading, setFpLoading] = useState(false);
+
+  const resetModalState = () => {
+    setStep(1);
+    setFpEmail('');
+    setOtp('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setFpLoading(false);
+  };
+
+  const closeModal = () => {
+    setModalVisible(false);
+    resetModalState();
+  };
+
   const handleLogin = async () => {
     if (!email || !password) {
       return Alert.alert('Error', 'Please fill all fields');
@@ -43,7 +68,7 @@ export default function LoginScreen({ navigation }) {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(BACKEND_URL, {
+      const response = await fetch(`${API_BASE}/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -72,6 +97,95 @@ export default function LoginScreen({ navigation }) {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // ---- Step 1: Send OTP ----
+  const handleSendOtp = async () => {
+    if (!fpEmail) {
+      return Alert.alert('Error', 'Please enter your email');
+    }
+    setFpLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fpEmail.trim() }),
+      });
+      const data = await response.json();
+
+      if (response.status === 200 && data.success) {
+        Alert.alert('OTP Sent', 'Check your email for the code');
+        setStep(2);
+      } else {
+        Alert.alert('Error', data.message || 'Something went wrong');
+      }
+    } catch (error) {
+      console.error('Fetch Error:', error);
+      Alert.alert('Connection Error', 'Server tak request nahi pahonchi.');
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
+  // ---- Step 2: Verify OTP ----
+  const handleVerifyOtp = async () => {
+    if (!otp || otp.length !== 6) {
+      return Alert.alert('Error', 'Please enter complete 6-digit OTP');
+    }
+    setFpLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fpEmail.trim(), otp }),
+      });
+      const data = await response.json();
+
+      if (response.status === 200 && data.success) {
+        setStep(3);
+      } else {
+        Alert.alert('Invalid OTP', data.message || 'Please try again');
+      }
+    } catch (error) {
+      console.error('Fetch Error:', error);
+      Alert.alert('Connection Error', 'Server tak request nahi pahonchi.');
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
+  // ---- Step 3: Reset Password ----
+  const handleResetPassword = async () => {
+    if (!newPassword || !confirmPassword) {
+      return Alert.alert('Error', 'Please fill all fields');
+    }
+    if (newPassword.length < 6) {
+      return Alert.alert('Error', 'Password must be at least 6 characters');
+    }
+    if (newPassword !== confirmPassword) {
+      return Alert.alert('Error', 'Passwords do not match');
+    }
+    setFpLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fpEmail.trim(), otp, newPassword }),
+      });
+      const data = await response.json();
+
+      if (response.status === 200 && data.success) {
+        Alert.alert('Success', 'Password reset successful. Please login.');
+        closeModal();
+      } else {
+        Alert.alert('Error', data.message || 'Something went wrong');
+      }
+    } catch (error) {
+      console.error('Fetch Error:', error);
+      Alert.alert('Connection Error', 'Server tak request nahi pahonchi.');
+    } finally {
+      setFpLoading(false);
     }
   };
 
@@ -139,7 +253,7 @@ export default function LoginScreen({ navigation }) {
               </View>
             </View>
 
-            <TouchableOpacity style={s.forgotBtn}>
+            <TouchableOpacity style={s.forgotBtn} onPress={() => setModalVisible(true)}>
               <Text style={s.forgotText}>Forgot password?</Text>
             </TouchableOpacity>
 
@@ -177,6 +291,112 @@ export default function LoginScreen({ navigation }) {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* ---- FORGOT PASSWORD MODAL ---- */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={closeModal}
+      >
+        <View style={s.modalOverlay}>
+          <View style={s.modalBox}>
+            <TouchableOpacity onPress={closeModal} style={s.modalCloseBtn}>
+              <Text style={s.modalCloseText}>✕</Text>
+            </TouchableOpacity>
+
+            {step === 1 && (
+              <>
+                <Text style={s.modalTitle}>Forgot <Text style={{color: T.gold}}>Password</Text></Text>
+                <Text style={s.modalSubText}>Enter your email, we'll send you an OTP</Text>
+
+                <View style={s.inputGroup}>
+                  <Text style={s.label}>EMAIL ADDRESS</Text>
+                  <TextInput
+                    style={s.input}
+                    placeholder="name@example.com"
+                    placeholderTextColor={T.muted}
+                    value={fpEmail}
+                    onChangeText={setFpEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!fpLoading}
+                  />
+                </View>
+
+                <TouchableOpacity style={s.mainBtn} onPress={handleSendOtp} disabled={fpLoading}>
+                  {fpLoading ? <ActivityIndicator color={T.black} /> : <Text style={s.mainBtnText}>Send OTP —</Text>}
+                </TouchableOpacity>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <Text style={s.modalTitle}>Verify <Text style={{color: T.gold}}>OTP</Text></Text>
+                <Text style={s.modalSubText}>Enter the 6-digit code sent to {fpEmail}</Text>
+
+                <View style={s.inputGroup}>
+                  <Text style={s.label}>OTP CODE</Text>
+                  <TextInput
+                    style={s.input}
+                    placeholder="123456"
+                    placeholderTextColor={T.muted}
+                    value={otp}
+                    onChangeText={setOtp}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    editable={!fpLoading}
+                  />
+                </View>
+
+                <TouchableOpacity style={s.mainBtn} onPress={handleVerifyOtp} disabled={fpLoading}>
+                  {fpLoading ? <ActivityIndicator color={T.black} /> : <Text style={s.mainBtnText}>Verify OTP —</Text>}
+                </TouchableOpacity>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <Text style={s.modalTitle}>Reset <Text style={{color: T.gold}}>Password</Text></Text>
+                <Text style={s.modalSubText}>Create a new password for your account</Text>
+
+                <View style={s.inputGroup}>
+                  <Text style={s.label}>NEW PASSWORD</Text>
+                  <TextInput
+                    style={s.input}
+                    placeholder="••••••••"
+                    placeholderTextColor={T.muted}
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    editable={!fpLoading}
+                  />
+                </View>
+
+                <View style={s.inputGroup}>
+                  <Text style={s.label}>CONFIRM PASSWORD</Text>
+                  <TextInput
+                    style={s.input}
+                    placeholder="••••••••"
+                    placeholderTextColor={T.muted}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    editable={!fpLoading}
+                  />
+                </View>
+
+                <TouchableOpacity style={s.mainBtn} onPress={handleResetPassword} disabled={fpLoading}>
+                  {fpLoading ? <ActivityIndicator color={T.black} /> : <Text style={s.mainBtnText}>Reset Password —</Text>}
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -192,7 +412,7 @@ const s = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '900', color: T.white, letterSpacing: -1 },
   subText: { fontSize: 14, color: T.sub, marginTop: 8 },
   form: { gap: 20 },
-  inputGroup: { gap: 8 },
+  inputGroup: { gap: 8, marginBottom: 16 },
   label: { fontSize: 10, fontWeight: '800', color: T.muted, letterSpacing: 1 },
   input: {
     backgroundColor: T.surfaceAlt,
@@ -256,4 +476,40 @@ const s = StyleSheet.create({
   footer: { marginTop: 'auto', alignItems: 'center', paddingVertical: 20 },
   footerText: { color: T.sub, fontSize: 14 },
   linkText: { color: T.white, fontWeight: '800' },
+
+  // ---- Modal Styles ----
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalBox: {
+    backgroundColor: T.black,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+    borderWidth: 1,
+    borderColor: T.border,
+  },
+  modalCloseBtn: {
+    alignSelf: 'flex-end',
+    marginBottom: 10,
+  },
+  modalCloseText: {
+    color: T.sub,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: T.white,
+    marginBottom: 6,
+  },
+  modalSubText: {
+    fontSize: 13,
+    color: T.sub,
+    marginBottom: 24,
+  },
 });
