@@ -64,6 +64,8 @@ const userSchema = new mongoose.Schema(
     academyAccess: { type: Boolean, default: false },
     academyAccessExpiresAt: { type: Date, default: null },
     academyPasswordIssuedAt: { type: Date, default: null },
+    resetOtp: { type: String, default: null,},
+    resetOtpExpiry: { type: Date, default: null,},
   },
   { timestamps: true },
 );
