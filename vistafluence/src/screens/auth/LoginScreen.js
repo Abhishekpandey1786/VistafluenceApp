@@ -37,9 +37,8 @@ export default function LoginScreen({ navigation }) {
 
   const { login, loginContext = login } = useAuth();
 
-  // ---- Forgot Password Modal State ----
   const [modalVisible, setModalVisible] = useState(false);
-  const [step, setStep] = useState(1); // 1 = email, 2 = otp, 3 = new password
+  const [step, setStep] = useState(1);
   const [fpEmail, setFpEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -99,8 +98,6 @@ export default function LoginScreen({ navigation }) {
       setIsSubmitting(false);
     }
   };
-
-  // ---- Step 1: Send OTP ----
   const handleSendOtp = async () => {
     if (!fpEmail) {
       return Alert.alert('Error', 'Please enter your email');
@@ -127,8 +124,6 @@ export default function LoginScreen({ navigation }) {
       setFpLoading(false);
     }
   };
-
-  // ---- Step 2: Verify OTP ----
   const handleVerifyOtp = async () => {
     if (!otp || otp.length !== 6) {
       return Alert.alert('Error', 'Please enter complete 6-digit OTP');
@@ -154,8 +149,6 @@ export default function LoginScreen({ navigation }) {
       setFpLoading(false);
     }
   };
-
-  // ---- Step 3: Reset Password ----
   const handleResetPassword = async () => {
     if (!newPassword || !confirmPassword) {
       return Alert.alert('Error', 'Please fill all fields');
@@ -291,8 +284,6 @@ export default function LoginScreen({ navigation }) {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {/* ---- FORGOT PASSWORD MODAL ---- */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -476,8 +467,6 @@ const s = StyleSheet.create({
   footer: { marginTop: 'auto', alignItems: 'center', paddingVertical: 20 },
   footerText: { color: T.sub, fontSize: 14 },
   linkText: { color: T.white, fontWeight: '800' },
-
-  // ---- Modal Styles ----
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
