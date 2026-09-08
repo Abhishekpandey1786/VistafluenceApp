@@ -51,25 +51,27 @@ function Badge({ label, type }) {
 }
 
 export default function AdminDashboardScreen() {
-  const insets = useSafeAreaInsets(); // 👈 NAYA
+  const insets = useSafeAreaInsets();
   const [stats, setStats] = useState(null);
   const [recentUsers, setRecentUsers] = useState([]);
   const [recentCampaigns, setRecentCampaigns] = useState([]);
-   const [pendingDeletions, setPendingDeletions] = useState([]); 
+  const [pendingDeletions, setPendingDeletions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [statsRes, usersRes, campRes] = await Promise.all([
+      const [statsRes, usersRes, campRes, deletionsRes] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/admin/users?limit=4'),
         api.get('/admin/campaigns?limit=4'),
+        api.get('/admin/pending-deletions'),
       ]);
 
       if (statsRes.success) setStats(statsRes.stats);
       if (usersRes.success) setRecentUsers(usersRes.users);
       if (campRes.success) setRecentCampaigns(campRes.campaigns);
+      if (deletionsRes.success) setPendingDeletions(deletionsRes.users);
 
     } catch (e) {
       console.error('Dashboard load error:', e.message);
@@ -94,11 +96,9 @@ export default function AdminDashboardScreen() {
   return (
     <ScrollView
       style={styles.container}
-      // 👇 FIXED — bottom me safe area + extra space taaki last card gesture-bar/nav-buttons ke peeche na chhupe
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />}
     >
-      {/* 👇 FIXED — hardcoded paddingTop: 56 ki jagah safe area top inset use kiya */}
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <View>
           <Text style={styles.headerTitle}>Admin Dashboard</Text>
@@ -191,7 +191,6 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     padding: 20,
-    // 👇 paddingTop yahan se hata diya, ab inline style se dynamically aayega
   },
   headerTitle: { fontSize: 22, fontWeight: '600', color: C.text },
   headerSub:   { fontSize: 13, color: C.muted, marginTop: 2 },
