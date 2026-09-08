@@ -11,6 +11,7 @@ import AboutScreen         from '../influencer/Aboutscreen';
 import HelpSupportScreen   from '../influencer/Helpsupportscreen';
 import TermsScreen         from '../influencer/Termsscreen';
 import DisclaimerScreen    from '../influencer/Disclaimerscreen';
+import PrivacyPolicyScreen from '../influencer/PrivacyPolicyScreen';
 import { useTheme } from '../../context/Themecontext';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://vistafluenceapp.onrender.com';
@@ -66,7 +67,7 @@ function SettingsScreen({ onBack, onLogout }) {
   if (subScreen === 'help')       return <HelpSupportScreen   navigation={{ goBack: () => setSubScreen(null) }} />;
   if (subScreen === 'terms')      return <TermsScreen         navigation={{ goBack: () => setSubScreen(null) }} />;
   if (subScreen === 'disclaimer') return <DisclaimerScreen    navigation={{ goBack: () => setSubScreen(null) }} />;
-
+  if (subScreen === 'privacy')    return <PrivacyPolicyScreen navigation={{ goBack: () => setSubScreen(null) }} />;
   const ITEMS = [
     { icon: '📤', label: 'Invite Friends',     key: 'invite'     },
     { icon: '🌙', label: 'Dark Mode',          key: 'darkmode'   },
@@ -74,6 +75,7 @@ function SettingsScreen({ onBack, onLogout }) {
     { icon: '❓', label: 'Help & Support',     key: 'help'       },
     { icon: '📄', label: 'Terms & Conditions', key: 'terms'      },
     { icon: '⚠️', label: 'Disclaimer',         key: 'disclaimer' },
+    { icon: '🔒', label: 'Privacy Policy',     key: 'privacy'    },
   ];
 
   return (

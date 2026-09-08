@@ -5,6 +5,11 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const { initSocket } = require('./utils/Socket');
 const { startSubscriptionExpiryCron } = require('./utils/subscriptionCron');
+const { startAccountDeletionCron }    = require('./utils/accountDeletionCron');
+
+// ... cron jobs start
+startSubscriptionExpiryCron();
+startAccountDeletionCron();
 const app = express();
 const server = http.createServer(app);
 
@@ -30,6 +35,7 @@ app.use('/api/influencer', require('./routes/influencer'));
 app.use('/api/instamojo', require('./routes/instamojo'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/academy', require('./routes/Academy'));
+app.use('/api/account', require('./routes/account'));
 
 app.get('/', (req, res) => res.json({ message: '🌟 Vista Fluence API Running' }));
 

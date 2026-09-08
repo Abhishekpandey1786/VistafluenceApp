@@ -69,6 +69,12 @@ const userSchema = new mongoose.Schema(
     resetOtp: { type: String, default: null },
     resetOtpExpiry: { type: Date, default: null },
     otpVerified: { type: Boolean, default: false },
+
+    // Account deletion (self-service, delayed)
+    deletionRequested: { type: Boolean, default: false },
+    deletionRequestedAt: { type: Date, default: null },
+    scheduledDeletionAt: { type: Date, default: null },
+    deletionReason: { type: String, default: "" },
   },
   { timestamps: true },
 );

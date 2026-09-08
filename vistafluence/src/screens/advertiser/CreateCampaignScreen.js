@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  View, Text, TextInput, TouchableOpacity, ScrollView, 
-  Alert, StatusBar, ActivityIndicator, Platform 
+import {
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  Alert, StatusBar, ActivityIndicator, Platform
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -9,25 +9,52 @@ import { useTheme } from '../../context/Themecontext';
 
 const CATEGORIES = ['Fashion', 'Tech', 'Beauty', 'Food', 'Fitness', 'Travel', 'Gaming', 'Other'];
 const API_BASE = 'https://vistafluenceapp.onrender.com/api';
-
 async function postFormData(path, formData) {
-  try {
-    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-    let token = await AsyncStorage.getItem('vistafluence_token');
-    if (!token || token === 'undefined') return { success: false, message: "Session expired. Please Re-login." };
-    if (token.startsWith('"') && token.endsWith('"')) token = token.slice(1, -1);
-    const res = await fetch(API_BASE + path, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
-      body: formData,
-    });
-    return await res.json();
-  } catch (error) {
-    return { success: false, message: "Network handshake failed." };
-  }
-}
+  const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+  let token = await AsyncStorage.getItem('vistafluence_token');
+  if (!token || token === 'undefined') return { success: false, message: "Session expired. Please Re-login." };
+  if (token.startsWith('"') && token.endsWith('"')) token = token.slice(1, -1);
 
-// Formats a JS Date into DD/MM/YYYY for display + storage
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API_BASE + path);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.onload = () => {
+      const raw = xhr.responseText || '';
+      console.log('[postFormData] status:', xhr.status, 'body:', raw.slice(0, 500));
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        let serverMessage = raw;
+        try {
+          const parsed = JSON.parse(raw);
+          serverMessage = parsed.message || raw;
+        } catch (_) {
+        }
+        resolve({ success: false, message: `Server error (${xhr.status}): ${serverMessage.slice(0, 200)}` });
+        return;
+      }
+
+      try {
+        resolve(JSON.parse(raw));
+      } catch (_) {
+        resolve({ success: false, message: "Server returned an unexpected (non-JSON) response." });
+      }
+    };
+
+    xhr.onerror = () => {
+      console.log('[postFormData] xhr onerror fired');
+      resolve({ success: false, message: "Network error: could not reach the server." });
+    };
+
+    xhr.ontimeout = () => {
+      console.log('[postFormData] xhr timed out');
+      resolve({ success: false, message: "Request timed out. Server may be waking up — try again in a bit." });
+    };
+
+    xhr.timeout = 60000; 
+    xhr.send(formData);
+  });
+}
 const formatDate = (date) => {
   const dd = String(date.getDate()).padStart(2, '0');
   const mm = String(date.getMonth() + 1).padStart(2, '0');
@@ -71,21 +98,20 @@ export default function CreateCampaignScreen({ navigation }) {
       Alert.alert("SYSTEM FAULT", "Failed to launch native gallery module.");
     }
   };
-
-  const handleDateChange = (event, selectedDate) => {
-    // On Android the picker closes itself after a pick; on iOS it stays inline.
+  const handleValueChange = (event, selectedDate) => {
     setShowPicker(Platform.OS === 'ios');
-    if (event.type === 'dismissed') return;
     if (selectedDate) {
       setDeadlineDate(selectedDate);
       update('deadline', formatDate(selectedDate));
     }
   };
 
+  const handleDismiss = () => {
+    setShowPicker(false);
+  };
+
   const handleCreateCampaign = async () => {
     const { title, description, budget, deadline, category, deliverables } = form;
-
-    // If "Other" is selected, use whatever the user typed as the real category
     const finalCategory = category === 'Other' ? customCategory.trim() : category;
 
     if (!title.trim() || !budget.trim() || !finalCategory) {
@@ -101,7 +127,7 @@ export default function CreateCampaignScreen({ navigation }) {
     const formData = new FormData();
     formData.append('title', title);
     formData.append('description', description);
-    formData.append('budget', Number(budget));
+    formData.append('budget', budget.trim());
     formData.append('deadline', deadline);
     formData.append('category', finalCategory);
     const parsedDeliverables = deliverables ? deliverables.split(',').map(item => item.trim()) : [];
@@ -157,10 +183,9 @@ export default function CreateCampaignScreen({ navigation }) {
           )}
         </TouchableOpacity>
 
-        {/* Image URL Input */}
         {!image && (
           <View style={{ marginBottom: 25 }}>
-            <Text style={{ color: G.textSub, fontSize: 9, fontWeight: '800', marginBottom: 8, letterSpacing: 1 }}>IMAGE URL(OPTIONAL)</Text>
+            <Text style={{ color: G.textSub, fontSize: 9, fontWeight: '800', marginBottom: 8, letterSpacing: 1 }}>IMAGE URL (OPTIONAL)</Text>
             <TextInput
               style={{ backgroundColor: G.bgCard, color: G.text, borderBottomWidth: 2, borderBottomColor: G.border, padding: 15, fontSize: 15, fontWeight: '600' }}
               placeholder="https://example.com/image.jpg"
@@ -172,6 +197,7 @@ export default function CreateCampaignScreen({ navigation }) {
             />
           </View>
         )}
+
         <View style={{ marginBottom: 35 }}>
           <Text style={{ color: G.gold, fontSize: 11, fontWeight: '900', marginBottom: 20, opacity: 0.8 }}>/ CORE_IDENTITY</Text>
 
@@ -215,7 +241,8 @@ export default function CreateCampaignScreen({ navigation }) {
               mode="date"
               display={Platform.OS === 'ios' ? 'inline' : 'default'}
               minimumDate={new Date()}
-              onChange={handleDateChange}
+              onValueChange={handleValueChange}
+              onDismiss={handleDismiss}
             />
           )}
         </View>

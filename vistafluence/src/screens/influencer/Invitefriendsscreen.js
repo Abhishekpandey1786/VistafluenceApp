@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../context/Themecontext';
 
-const APP_LINK = 'https://yourapp.page.link/invite'; // 🔁 Replace with your real link
+const APP_LINK = 'https://yourapp.page.link/invite'; 
 const INVITE_MESSAGE = `🚀 Join me on *ColabX* — India's top influencer-brand collaboration platform!\n\nDownload now: ${APP_LINK}`;
 
 export default function InviteFriendsScreen({ navigation }) {

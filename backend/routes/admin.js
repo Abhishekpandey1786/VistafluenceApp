@@ -257,12 +257,23 @@ router.post('/broadcast', ...adminOnly, async (req, res) => {
   const payload = { type: 'admin', title, body, urgent };
 
   if (target === 'all') {
-    await notifyRole('influencer', payload);   // influencers
-    await notifyRole('advertiser', payload);   // advertisers — notifyRole internally 'brand' se dhundega
+    await notifyRole('influencer', payload);  
+    await notifyRole('advertiser', payload);   
   } else {
-    await notifyRole(target, payload);         // 'influencer' ya 'advertiser' dono kaam karega
+    await notifyRole(target, payload);         
   }
 
   res.json({ ok: true });
+});
+   // Pending account deletions — sirf visibility ke liye, admin koi action nahi le sakta
+router.get('/pending-deletions', ...adminOnly, async (req, res) => {
+  try {
+    const users = await User.find({ deletionRequested: true })
+      .select('name email role deletionRequestedAt scheduledDeletionAt deletionReason')
+      .sort({ scheduledDeletionAt: 1 });
+    res.json({ success: true, users, count: users.length });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 module.exports = router;

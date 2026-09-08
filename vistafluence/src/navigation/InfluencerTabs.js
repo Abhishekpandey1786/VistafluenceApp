@@ -23,6 +23,7 @@ import AboutScreen from '../screens/influencer/Aboutscreen';
 import HelpSupportScreen from '../screens/influencer/Helpsupportscreen';
 import TermsScreen from '../screens/influencer/Termsscreen';
 import DisclaimerScreen from '../screens/influencer/Disclaimerscreen';
+import PrivacyPolicyScreen from '../screens/influencer/PrivacyPolicyScreen';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
@@ -85,6 +86,7 @@ function Settings() {
       <Stack.Screen name="HelpSupport"    component={HelpSupportScreen}   />
       <Stack.Screen name="Terms"          component={TermsScreen}         />
       <Stack.Screen name="Disclaimer"     component={DisclaimerScreen}    />
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen}  />
     </Stack.Navigator>
   );
 }

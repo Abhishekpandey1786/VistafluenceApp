@@ -55,6 +55,7 @@ export default function AdminDashboardScreen() {
   const [stats, setStats] = useState(null);
   const [recentUsers, setRecentUsers] = useState([]);
   const [recentCampaigns, setRecentCampaigns] = useState([]);
+   const [pendingDeletions, setPendingDeletions] = useState([]); 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -158,6 +159,24 @@ export default function AdminDashboardScreen() {
               <Badge label={c.status} type={c.status} />
             </View>
           ))
+        }
+      </SectionCard>
+
+      <SectionCard title="Pending Account Deletions">
+        {pendingDeletions.length === 0
+          ? <Text style={styles.empty}>Koi pending deletion nahi</Text>
+          : pendingDeletions.map(u => {
+              const daysLeft = Math.max(0, Math.ceil((new Date(u.scheduledDeletionAt) - new Date()) / (1000 * 60 * 60 * 24)));
+              return (
+                <View key={u._id} style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowName}>{u.name}</Text>
+                    <Text style={styles.rowSub}>{u.email} • deletes in {daysLeft} day(s)</Text>
+                  </View>
+                  <Badge label={u.role} type={u.role} />
+                </View>
+              );
+            })
         }
       </SectionCard>
 
