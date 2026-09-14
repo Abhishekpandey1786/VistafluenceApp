@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+
 import {
   View,
   Text,
@@ -17,6 +18,18 @@ import { useAuth } from "../../context/AuthContext";
 import { api } from "../../api/index";
 import { useTheme } from "../../context/Themecontext";
 import { io } from "socket.io-client";
+const VerifiedBadge = ({ size = 20 }) => (
+  <View style={{
+    width: size,
+    height: size,
+    backgroundColor: '#0095F6',
+    borderRadius: size / 2,
+    alignItems: 'center',
+    justifyContent: 'center'
+  }}>
+    <Text style={{ color: 'white', fontSize: size * 0.6, fontWeight: 'bold', lineHeight: size * 0.9 }}>✓</Text>
+  </View>
+);
 
 const { width } = Dimensions.get("window");
 const FALLBACK_CAMPAIGNS = [
@@ -293,7 +306,7 @@ export default function FeedScreen({ navigation }) {
                   <View style={{ flex: 1 }}>
                     <View style={s.row}>
                       <Text style={s.brandName}>{displayBrandName}</Text>
-                      <Text style={s.verifiedCheck}>👑</Text>
+                      <Text style={s.verifiedCheck}><VerifiedBadge size={15} /></Text>
                     </View>
                     <Text style={s.brandCategory}>
                       {c.category || "Campaign Partner"} • Active
@@ -520,6 +533,7 @@ const makeStyles = (G, insets = { top: 0, bottom: 0 }) =>
       color: G.text,
       fontSize: 13,
       lineHeight: 19,
+      fontStyle: 'italic',
     },
     commentsStreamBox: {
       backgroundColor: G.bgInput,

@@ -5,7 +5,8 @@ import OnboardingScreen from '../screens/auth/OnboardingScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignupScreen from '../screens/auth/SignupScreen';
 import RoleSelectScreen from '../screens/auth/RoleSelectScreen';
-
+import PrivacyPolicyScreen from '../screens/influencer/PrivacyPolicyScreen';
+import TermsScreen from '../screens/influencer/Termsscreen';
 const Stack = createNativeStackNavigator();
 
 export default function AuthNavigator() {
@@ -16,6 +17,9 @@ export default function AuthNavigator() {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
       <Stack.Screen name="RoleSelect" component={RoleSelectScreen} />
+
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+      <Stack.Screen name="Terms" component={TermsScreen} />
     </Stack.Navigator>
   );
 }

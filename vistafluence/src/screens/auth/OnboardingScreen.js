@@ -285,11 +285,21 @@ export default function OnboardingScreen({ navigation }) {
         </TouchableOpacity>
 
         <Text style={[s.terms, { fontSize: fs(10) }]}>
-          By continuing you agree to our{' '}
-          <Text style={{ color: T.gold }}>Terms</Text>
-          {' '}&{' '}
-          <Text style={{ color: T.gold }}>Privacy Policy</Text>
-        </Text>
+  By continuing you agree to our{' '}
+  <Text
+    style={{ color: T.gold }}
+    onPress={() => navigation.navigate('Terms')}
+  >
+    Terms
+  </Text>
+  {' '}&{' '}
+  <Text
+    style={{ color: T.gold }}
+    onPress={() => navigation.navigate('PrivacyPolicy')}
+  >
+    Privacy Policy
+  </Text>
+</Text>
       </Animated.View>
     </View>
   );

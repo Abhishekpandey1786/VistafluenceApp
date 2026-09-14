@@ -13,7 +13,7 @@ export default function SettingsScreen({ navigation }) {
   const { G } = useTheme();
   const { logout, token } = useAuth();
 
-  const [deletionStatus, setDeletionStatus] = useState(null); // { deletionRequested, scheduledDeletionAt }
+  const [deletionStatus, setDeletionStatus] = useState(null); 
   const [statusLoading, setStatusLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -42,7 +42,8 @@ export default function SettingsScreen({ navigation }) {
   const handleDeleteAccount = () => {
     Alert.alert(
       'Delete Account',
-      `Aapka account ${GRACE_DAYS} din baad permanently delete ho jayega. Iss period mein aap login karke cancel kar sakte hain. Continue karein?`,
+      `Are you sure you want to delete your account?
+Your account will be permanently deleted after ${GRACE_DAYS} days. You can log in anytime during this period to cancel the deletion request.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -173,7 +174,7 @@ export default function SettingsScreen({ navigation }) {
           <View style={s.deletionBanner}>
             <Text style={s.deletionBannerTitle}>⚠️ Account Deletion Scheduled</Text>
             <Text style={s.deletionBannerText}>
-              Aapka account {scheduledDate} ko delete ho jayega.
+              Your account will be permanently deleted on {scheduledDate}.
             </Text>
             <TouchableOpacity
               style={s.cancelDeletionBtn}
@@ -210,6 +211,24 @@ export default function SettingsScreen({ navigation }) {
               <Text style={s.arrow}>›</Text>
             </TouchableOpacity>
           ))}
+          <View style={{ height: 1, backgroundColor: G.borderAlt }} />
+          {!isPendingDeletion && (
+          <TouchableOpacity
+            style={[s.row, { borderBottomWidth: 0 }]}
+            onPress={handleDeleteAccount}
+            activeOpacity={0.8}
+            disabled={actionLoading}
+          >
+            <View style={[s.iconWrap, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
+              <Text style={{ fontSize: 18 }}>🗑️</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.rowLabel}>Delete Account</Text>
+              <Text style={s.rowSub}>Permanently delete your account</Text>
+            </View>
+            {actionLoading && <ActivityIndicator size="small" color={G.red} />}
+          </TouchableOpacity>
+        )}
         </View>
 
         {/* Logout + Delete */}
@@ -224,25 +243,6 @@ export default function SettingsScreen({ navigation }) {
             <Text style={s.rowSub}>Sign out of your account</Text>
           </View>
         </TouchableOpacity>
-
-        {!isPendingDeletion && (
-          <TouchableOpacity
-            style={[s.logoutRow, { marginTop: 10 }]}
-            onPress={handleDeleteAccount}
-            activeOpacity={0.8}
-            disabled={actionLoading}
-          >
-            <View style={[s.iconWrap, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
-              <Text style={{ fontSize: 18 }}>🗑️</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.logoutLabel}>Delete Account</Text>
-              <Text style={s.rowSub}>Permanently delete your account</Text>
-            </View>
-            {actionLoading && <ActivityIndicator size="small" color={G.red} />}
-          </TouchableOpacity>
-        )}
-
         {/* Version */}
         <Text style={s.versionTxt}>Version 1.0.0</Text>
       </ScrollView>

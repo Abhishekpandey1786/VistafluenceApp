@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   Alert, StatusBar, TextInput, ActivityIndicator, RefreshControl, Image,
+  Animated, Dimensions, BackHandler, Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +16,8 @@ import PrivacyPolicyScreen from '../influencer/PrivacyPolicyScreen';
 import { useTheme } from '../../context/Themecontext';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://vistafluenceapp.onrender.com';
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const DRAWER_WIDTH = Math.min(320, SCREEN_WIDTH * 0.82);
 
 async function fetchProfile(token) {
   const res = await fetch(`${API_BASE}/api/profile`, {
@@ -56,60 +59,127 @@ function GoldDivider() {
   return <View style={{ height: 1, backgroundColor: G.borderAlt, marginHorizontal: 16 }} />;
 }
 
-// ─── Settings Screen ──────────────────────────────────────────────────────────
-function SettingsScreen({ onBack, onLogout }) {
+// ─── Settings Drawer (slides in from the LEFT) ────────────────────────────────
+function SettingsDrawer({ visible, onClose, onLogout }) {
   const { G } = useTheme();
+  const translateX      = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted]     = useState(visible);
   const [subScreen, setSubScreen] = useState(null);
 
-  if (subScreen === 'invite')     return <InviteFriendsScreen navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'darkmode')   return <DarkModeScreen      navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'about')      return <AboutScreen         navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'help')       return <HelpSupportScreen   navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'terms')      return <TermsScreen         navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'disclaimer') return <DisclaimerScreen    navigation={{ goBack: () => setSubScreen(null) }} />;
-  if (subScreen === 'privacy')    return <PrivacyPolicyScreen navigation={{ goBack: () => setSubScreen(null) }} />;
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      Animated.parallel([
+        Animated.timing(translateX, { toValue: 0, duration: 300, useNativeDriver: true }),
+        Animated.timing(backdropOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(translateX, { toValue: DRAWER_WIDTH, duration: 240, useNativeDriver: true }),
+        Animated.timing(backdropOpacity, { toValue: 0, duration: 240, useNativeDriver: true }),
+      ]).start(({ finished }) => { if (finished) { setMounted(false); setSubScreen(null); } });
+    }
+  }, [visible]);
+
+  // Android hardware back closes drawer / sub-screen instead of exiting app
+  useEffect(() => {
+    if (!mounted || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (subScreen) { setSubScreen(null); return true; }
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [mounted, subScreen]);
+
+  if (!mounted) return null;
+
+  const nav = { goBack: () => setSubScreen(null) };
+  if (subScreen === 'invite')     return <View style={StyleSheet.absoluteFill}><InviteFriendsScreen navigation={nav} /></View>;
+  if (subScreen === 'darkmode')   return <View style={StyleSheet.absoluteFill}><DarkModeScreen      navigation={nav} /></View>;
+  if (subScreen === 'about')      return <View style={StyleSheet.absoluteFill}><AboutScreen         navigation={nav} /></View>;
+  if (subScreen === 'help')       return <View style={StyleSheet.absoluteFill}><HelpSupportScreen   navigation={nav} /></View>;
+  if (subScreen === 'terms')      return <View style={StyleSheet.absoluteFill}><TermsScreen         navigation={nav} /></View>;
+  if (subScreen === 'disclaimer') return <View style={StyleSheet.absoluteFill}><DisclaimerScreen    navigation={nav} /></View>;
+  if (subScreen === 'privacy')    return <View style={StyleSheet.absoluteFill}><PrivacyPolicyScreen navigation={nav} /></View>;
+
   const ITEMS = [
-    { icon: '📤', label: 'Invite Friends',     key: 'invite'     },
-    { icon: '🌙', label: 'Dark Mode',          key: 'darkmode'   },
-    { icon: 'ℹ️',  label: 'About',              key: 'about'      },
-    { icon: '❓', label: 'Help & Support',     key: 'help'       },
-    { icon: '📄', label: 'Terms & Conditions', key: 'terms'      },
-    { icon: '⚠️', label: 'Disclaimer',         key: 'disclaimer' },
-    { icon: '🔒', label: 'Privacy Policy',     key: 'privacy'    },
+    { icon: '📤', label: 'Invite Friends',     sub: 'Share the app & earn perks',     key: 'invite'     },
+    { icon: '🌙', label: 'Dark Mode',          sub: 'Switch app appearance',          key: 'darkmode'   },
+    { icon: 'ℹ️',  label: 'About',              sub: 'App info & version',             key: 'about'      },
+    { icon: '❓', label: 'Help & Support',     sub: 'FAQs & get in touch',            key: 'help'       },
+    { icon: '📄', label: 'Terms & Conditions', sub: 'Usage terms',                    key: 'terms'      },
+    { icon: '⚠️', label: 'Disclaimer',         sub: 'Legal disclaimer',               key: 'disclaimer' },
+    { icon: '🔒', label: 'Privacy Policy',     sub: 'How we handle your data',        key: 'privacy'    },
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: G.bg }}>
-      <Header title="Settings" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ paddingVertical: 8, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-        <View style={{ backgroundColor: G.bgCard, marginHorizontal: 16, marginVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: G.borderAlt, overflow: 'hidden' }}>
-          {ITEMS.map((item, i) => (
+    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'}>
+      {/* Backdrop */}
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', opacity: backdropOpacity }]}>
+        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+      </Animated.View>
+
+      {/* Drawer panel */}
+      <Animated.View
+        style={{
+          position: 'absolute', top: 0, bottom: 0, right: 0, width: DRAWER_WIDTH,
+          backgroundColor: G.bg, transform: [{ translateX }],
+          borderTopLeftRadius: 24, borderBottomLeftRadius: 24, overflow: 'hidden',
+          shadowColor: '#000', shadowOffset: { width: -6, height: 0 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 20,
+        }}
+      >
+        {/* Drawer header */}
+        <View style={{ paddingTop: 56, paddingBottom: 20, paddingHorizontal: 20, backgroundColor: G.bgCard, borderBottomWidth: 1, borderBottomColor: G.borderAlt }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ fontSize: 20, fontWeight: '900', color: G.text, letterSpacing: -0.3 }}>Settings</Text>
+              <Text style={{ fontSize: 12, color: G.textSub, marginTop: 3 }}>Manage your account</Text>
+            </View>
             <TouchableOpacity
-              key={i}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: i < ITEMS.length - 1 ? 1 : 0, borderBottomColor: G.borderAlt, gap: 14 }}
+              onPress={onClose}
+              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: G.goldFaint, borderWidth: 1, borderColor: G.border, justifyContent: 'center', alignItems: 'center' }}
               activeOpacity={0.7}
-              onPress={() => setSubScreen(item.key)}
             >
-              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: G.goldFaint, justifyContent: 'center', alignItems: 'center' }}>
-                <Text style={{ fontSize: 18 }}>{item.icon}</Text>
-              </View>
-              <Text style={{ flex: 1, fontSize: 15, color: G.text }}>{item.label}</Text>
-              <Text style={{ fontSize: 20, color: G.textSub }}>›</Text>
+              <Text style={{ fontSize: 15, color: G.gold, fontWeight: '700' }}>✕</Text>
             </TouchableOpacity>
-          ))}
+          </View>
         </View>
 
-        <TouchableOpacity
-          style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, backgroundColor: G.bgCard, borderRadius: 14, padding: 15, borderWidth: 1, borderColor: 'rgba(239,68,68,0.25)', gap: 14 }}
-          onPress={onLogout}
-          activeOpacity={0.8}
-        >
-          <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(239,68,68,0.12)', justifyContent: 'center', alignItems: 'center' }}>
-            <Text style={{ fontSize: 18 }}>🚪</Text>
+        <ScrollView contentContainerStyle={{ paddingVertical: 14, paddingHorizontal: 14, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+          <View style={{ backgroundColor: G.bgCard, borderRadius: 18, borderWidth: 1, borderColor: G.borderAlt, overflow: 'hidden' }}>
+            {ITEMS.map((item, i) => (
+              <TouchableOpacity
+                key={i}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: i < ITEMS.length - 1 ? 1 : 0, borderBottomColor: G.borderAlt, gap: 12 }}
+                activeOpacity={0.6}
+                onPress={() => setSubScreen(item.key)}
+              >
+                <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: G.goldFaint, justifyContent: 'center', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 17 }}>{item.icon}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: G.text }}>{item.label}</Text>
+                  <Text style={{ fontSize: 11, color: G.textSub, marginTop: 1 }}>{item.sub}</Text>
+                </View>
+                <Text style={{ fontSize: 18, color: G.textSub }}>›</Text>
+              </TouchableOpacity>
+            ))}
           </View>
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: G.red }}>Logout</Text>
-        </TouchableOpacity>
-      </ScrollView>
+
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, backgroundColor: G.bgCard, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)', gap: 12 }}
+            onPress={() => { onClose(); onLogout(); }}
+            activeOpacity={0.75}
+          >
+            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(239,68,68,0.14)', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ fontSize: 17 }}>🚪</Text>
+            </View>
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: G.red }}>Logout</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
@@ -151,7 +221,6 @@ function EditProfileScreen({ onBack, isBrand, profileData, onSave, token }) {
     { label: 'Website',                      key: 'website',    placeholder: 'https://',                   keyboard: 'url' },
     { label: 'Location',                     key: 'location',   placeholder: 'Tap to auto-detect ◈',       keyboard: 'default' },
     { label: 'Categories (Comma Separated)', key: 'categories', placeholder: 'Fashion, Lifestyle, Beauty', keyboard: 'default' },
-    { label: 'Phone Number',                 key: 'phone',      placeholder: '+91 Phone number',           keyboard: 'phone-pad' },
   ];
   const fields = isBrand ? brandFields : influencerFields;
 
@@ -227,8 +296,6 @@ function EditProfileScreen({ onBack, isBrand, profileData, onSave, token }) {
     </View>
   );
 }
-
-// ─── Loading Skeleton ─────────────────────────────────────────────────────────
 function LoadingSkeleton() {
   const { G } = useTheme();
   return (
@@ -238,8 +305,6 @@ function LoadingSkeleton() {
     </View>
   );
 }
-
-// ─── Main Profile Screen ──────────────────────────────────────────────────────
 export default function ProfileScreen() {
   const { G } = useTheme();
   const { user, logout, token } = useAuth();
@@ -294,9 +359,6 @@ export default function ProfileScreen() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Logout', style: 'destructive', onPress: logout },
     ]);
-
-  if (screen === 'settings')
-    return <SettingsScreen onBack={() => setScreen('profile')} onLogout={handleLogout} />;
 
   if (screen === 'editProfile' && profileData)
     return (
@@ -517,6 +579,11 @@ export default function ProfileScreen() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+      <SettingsDrawer
+        visible={screen === 'settings'}
+        onClose={() => setScreen('profile')}
+        onLogout={handleLogout}
+      />
     </View>
   );
 }
