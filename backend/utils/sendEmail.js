@@ -1,23 +1,20 @@
+const nodemailer = require('nodemailer');
+
 const sendEmail = async (to, subject, text) => {
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
     },
-    body: JSON.stringify({
-      from: 'Vistafluence <onboarding@resend.dev>',
-      to: [to],
-      subject,
-      text,
-    }),
   });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    console.error('Resend Error:', errText);
-    throw new Error('Email send failed');
-  }
+  await transporter.sendMail({
+    from: `"Vistafluence" <${process.env.EMAIL_USER}>`,
+    to,
+    subject,
+    text,
+  });
 };
 
 module.exports = sendEmail;
