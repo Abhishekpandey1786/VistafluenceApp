@@ -35,8 +35,8 @@ export default function LoginScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // const { login, loginContext = login } = useAuth();
-  const { login } = useAuth();
+  const { login, loginContext = login } = useAuth();
+  
 
   const [modalVisible, setModalVisible] = useState(false);
   const [step, setStep] = useState(1);
