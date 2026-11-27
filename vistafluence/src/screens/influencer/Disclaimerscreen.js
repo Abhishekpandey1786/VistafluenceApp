@@ -1,58 +1,62 @@
 import React from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, StatusBar,
+  StyleSheet, StatusBar, Linking, Alert,
 } from 'react-native';
 import { useTheme } from '../../context/Themecontext';
+
+// ===== CONFIG =====
+const APP_NAME    = 'Vistafluence';
+const LEGAL_EMAIL = 'legal@vistafluence.com'; // replace
 
 const DISCLAIMERS = [
   {
     icon: '💰',
     title: 'No Earnings Guarantee',
     content:
-      'ColabX pe register karna ya profile banana koi income guarantee nahi karta. Collaborations aur earnings depend karte hain aapki performance, reach, aur brands ke decisions pe. Hum koi specific earnings ka promise nahi karte.',
+      `Registering on ${APP_NAME} or creating a profile does not guarantee any income. Collaborations and earnings depend on your performance, your reach and the decisions of brands. We do not promise any specific earnings.`,
   },
   {
     icon: '🤝',
     title: 'Third-Party Relationships',
     content:
-      'ColabX sirf ek platform hai jo brands aur influencers ko connect karta hai. Hum kisi bhi deal, payment dispute, ya agreement ke liye directly responsible nahi hain. Yeh directly parties ke beech ka relationship hai.',
+      `${APP_NAME} is only a platform that connects brands and influencers. We are not directly responsible for any deal, payment dispute or agreement. These are relationships between the parties involved.`,
   },
   {
     icon: '📊',
     title: 'Accuracy of Information',
     content:
-      'Platform pe jo bhi follower counts, engagement rates ya statistics dikh rahi hain, wo users khud provide karte hain. ColabX in numbers ki independently verify nahi karta. Please apni due diligence karo.',
+      `Follower counts, engagement rates and other statistics shown on the platform are provided by users. ${APP_NAME} does not independently verify these numbers, so please do your own due diligence.`,
   },
   {
     icon: '🔒',
     title: 'Data Security',
     content:
-      'Hum aapka data secure rakhne ki poori koshish karte hain, lekin internet pe 100% security guarantee possible nahi hai. Sensitive financial information platform pe share mat karo.',
+      'We do our best to keep your data secure, but no method of transmission over the internet is 100% secure. Please do not share sensitive financial information on the platform.',
   },
   {
     icon: '⚖️',
     title: 'Legal Compliance',
     content:
-      'Aap khud responsible ho apne content aur collaborations ke legal aspects ke liye — jaise ASCI guidelines, tax obligations, ya sponsored content disclosure. ColabX legal advice provide nahi karta.',
+      `You are responsible for the legal aspects of your content and collaborations, such as ASCI guidelines, tax obligations and sponsored content disclosure. ${APP_NAME} does not provide legal advice.`,
   },
   {
     icon: '🌐',
     title: 'External Links',
     content:
-      'App mein jo external links hain (social media profiles, websites), unke content ke liye hum responsible nahi hain. Third-party sites ki privacy policies alag ho sakti hain.',
+      'We are not responsible for the content of external links in the app, such as social media profiles and websites. Third-party sites may have their own privacy policies.',
   },
   {
     icon: '🔄',
     title: 'Service Changes',
     content:
-      'ColabX kabhi bhi apni features, pricing, ya services ko change ya discontinue kar sakta hai bina advance notice ke. Hum aise changes se hone wale losses ke liye liable nahi hain.',
+      `${APP_NAME} may change or discontinue its features, pricing or services at any time without prior notice. We are not liable for any losses resulting from such changes.`,
   },
   {
     icon: '🧑‍⚖️',
     title: 'Limitation of Liability',
     content:
-      'ColabX ka total liability kisi bhi circumstance mein aapke last 3 months ke subscription fees se zyada nahi hogi. Indirect ya consequential damages ke liye hum liable nahi hain.',
+      `To the maximum extent permitted by law, ${APP_NAME}'s total liability will not exceed the fees you paid us in the last 3 months. We are not liable for indirect or consequential damages.`,
   },
 ];
 
@@ -60,13 +64,25 @@ export default function DisclaimerScreen({ navigation }) {
   const { G } = useTheme();
   const s = makeStyles(G);
 
+  const emailLegal = async () => {
+    try {
+      await Linking.openURL(`mailto:${LEGAL_EMAIL}`);
+    } catch {
+      Alert.alert('Error', 'Could not open your email app.');
+    }
+  };
+
   return (
     <View style={s.container}>
       <StatusBar barStyle="light-content" />
 
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={s.backBtn}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <Text style={s.backIcon}>←</Text>
         </TouchableOpacity>
         <Text style={s.headerTitle}>Disclaimer</Text>
@@ -80,14 +96,14 @@ export default function DisclaimerScreen({ navigation }) {
           <Text style={{ fontSize: 40, marginBottom: 10 }}>⚠️</Text>
           <Text style={s.warningTitle}>Important Disclaimer</Text>
           <Text style={s.warningText}>
-            App use karne se pehle please yeh disclaimer dhyan se padho. Isme important information hai jo
-            aapke rights aur responsibilities explain karti hai.
+            Please read this disclaimer carefully before using the app. It contains important
+            information about your rights and responsibilities.
           </Text>
         </View>
 
         {/* Disclaimer Items */}
-        {DISCLAIMERS.map((item, i) => (
-          <View key={i} style={s.card}>
+        {DISCLAIMERS.map((item) => (
+          <View key={item.title} style={s.card}>
             <View style={s.cardHeader}>
               <View style={s.cardIcon}>
                 <Text style={{ fontSize: 20 }}>{item.icon}</Text>
@@ -102,11 +118,12 @@ export default function DisclaimerScreen({ navigation }) {
         <View style={s.ackCard}>
           <Text style={s.ackTitle}>✅ Acknowledgement</Text>
           <Text style={s.ackText}>
-            ColabX use karke aap confirm karte ho ki aapne yeh disclaimer padha aur samjha hai.
-            Agar koi question ho toh{' '}
-            <Text style={{ color: G.gold }}>legal@yourapp.com</Text>{' '}
-            pe contact karo.
+            By using {APP_NAME}, you confirm that you have read and understood this disclaimer.
+            If you have any questions, contact us at:
           </Text>
+          <TouchableOpacity onPress={emailLegal} activeOpacity={0.7}>
+            <Text style={s.ackLink}>{LEGAL_EMAIL}</Text>
+          </TouchableOpacity>
         </View>
 
       </ScrollView>
@@ -131,4 +148,5 @@ const makeStyles = (G) => StyleSheet.create({
   ackCard:      { backgroundColor: 'rgba(34,197,94,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(34,197,94,0.25)', padding: 18, marginTop: 6 },
   ackTitle:     { fontSize: 14, fontWeight: '700', color: G.green, marginBottom: 8 },
   ackText:      { fontSize: 13, color: G.textSub, lineHeight: 20 },
+  ackLink:      { fontSize: 14, color: G.gold, fontWeight: '700', marginTop: 6 },
 });

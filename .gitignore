@@ -3,3 +3,8 @@ backend/.env
 vistafluence/node_modules
 vistafluence/.env
 .idea
+
+upload-keystore.jks
+upload_certificate.pem
+.idea/
+vistafluence/.expo/

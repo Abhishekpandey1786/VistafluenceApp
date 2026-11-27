@@ -5,55 +5,55 @@ import {
 } from 'react-native';
 import { useTheme } from '../../context/Themecontext';
 
-const SUPPORT_EMAIL = 'support@yourapp.com'; // 🔁 Replace
+// ===== CONFIG =====
+const APP_NAME      = 'Vistafluence';
+const SUPPORT_EMAIL = 'support@vistafluence.com'; // replace
 
 const FAQS = [
   {
-    q: 'Profile update kyun nahi ho raha?',
-    a: 'Apna internet connection check karo. Agar problem bani rahe toh app restart karo ya support ko contact karo.',
+    q: "Why isn't my profile updating?",
+    a: 'Check your internet connection. If the problem continues, restart the app or contact support.',
   },
   {
-    q: 'Brand ko collaborate kaise karu?',
-    a: 'Campaign page pe jao, koi bhi campaign dhundho aur "Apply" button dabao. Brand ko notification milega aur wo review karega.',
+    q: 'How do I collaborate with a brand?',
+    a: 'Go to the Campaigns page, find a campaign and tap "Apply". The brand will be notified and will review your application.',
   },
   {
-    q: 'Payment kab milega?',
-    a: 'Campaign complete hone ke 7-10 working days ke andar payment process hota hai. Bank details profile mein update karo.',
+    q: 'When will I get paid?',
+    a: 'Payments are processed within 7-10 working days after a campaign is completed. Make sure your bank details are up to date in your profile.',
   },
   {
-    q: 'Kya main multiple platforms link kar sakta hoon?',
-    a: 'Haan! Edit Profile mein jao aur Instagram, YouTube, TikTok, Twitter, LinkedIn, Facebook — sab link kar sakte ho.',
+    q: 'Can I link multiple platforms?',
+    a: 'Yes! Go to Edit Profile and link Instagram, YouTube, TikTok, Twitter, LinkedIn, Facebook and more.',
   },
   {
-    q: 'Account delete kaise karo?',
-    a: 'Account delete karne ke liye support@yourapp.com pe email karo. 24 hours mein process ho jayega.',
+    q: 'How do I delete my account?',
+    a: `To delete your account, email ${SUPPORT_EMAIL}. It will be processed within 24 hours.`,
   },
   {
-    q: 'Password bhool gaya toh kya karu?',
-    a: 'Login screen pe "Forgot Password" option hai. Email pe OTP aayega, usse password reset karo.',
+    q: 'I forgot my password. What should I do?',
+    a: 'Tap "Forgot password?" on the login screen. We will email you an OTP that you can use to reset your password.',
   },
   {
-    q: 'App crash ho raha hai, kya karu?',
-    a: 'App ko force close karke reopen karo. Agar problem continue rahe toh phone storage check karo ya app reinstall karo.',
+    q: 'The app is crashing. What should I do?',
+    a: 'Force close the app and open it again. If the problem continues, check your phone storage or reinstall the app.',
   },
 ];
 
 export default function HelpSupportScreen({ navigation }) {
   const { G } = useTheme();
-  const [openFaq, setOpenFaq]   = useState(null);
-  const [message, setMessage]   = useState('');
-  const [sending, setSending]   = useState(false);
+  const [openFaq, setOpenFaq] = useState(null);
+  const [message, setMessage] = useState('');
   const s = makeStyles(G);
 
-  const sendEmail = () => {
-    const subject = encodeURIComponent('ColabX App Support Request');
-    const body    = encodeURIComponent(message || 'Hi, I need help with...');
-    Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`);
-  };
-
-  const sendWhatsApp = () => {
-    const text = encodeURIComponent(`Hi ColabX Support,\n\n${message || 'I need help with...'}`);
-    Linking.openURL(`https://wa.me/919999999999?text=${text}`); // 🔁 Replace with your WhatsApp number
+  const sendEmail = async () => {
+    const subject = encodeURIComponent(`${APP_NAME} Support Request`);
+    const body = encodeURIComponent(message || 'Hi, I need help with...');
+    try {
+      await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`);
+    } catch {
+      Alert.alert('Error', 'Could not open your email app.');
+    }
   };
 
   return (
@@ -62,40 +62,43 @@ export default function HelpSupportScreen({ navigation }) {
 
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={s.backBtn}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <Text style={s.backIcon}>←</Text>
         </TouchableOpacity>
         <Text style={s.headerTitle}>Help & Support</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 50 }}>
-
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 20, paddingBottom: 50 }}
+      >
         {/* Hero */}
         <View style={s.heroCard}>
           <Text style={{ fontSize: 40, marginBottom: 10 }}>🛟</Text>
-          <Text style={s.heroTitle}>Hum Yahan Hain!</Text>
-          <Text style={s.heroSub}>Koi bhi problem ho, hum help karne ke liye ready hain. Neeche FAQ dekho ya directly contact karo.</Text>
+          <Text style={s.heroTitle}>We're Here to Help</Text>
+          <Text style={s.heroSub}>
+            Having a problem? Check the FAQs below or contact us by email.
+          </Text>
         </View>
 
-        {/* Quick Contact Buttons */}
+        {/* Quick Contact */}
         <Text style={s.sectionLabel}>QUICK CONTACT</Text>
-        <View style={s.contactRow}>
-          <TouchableOpacity style={[s.contactBtn, { borderColor: '#25D366' }]} onPress={sendWhatsApp} activeOpacity={0.8}>
-            <Text style={{ fontSize: 20 }}>💬</Text>
-            <Text style={[s.contactBtnTxt, { color: '#25D366' }]}>WhatsApp</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[s.contactBtn, { borderColor: G.gold }]} onPress={sendEmail} activeOpacity={0.8}>
-            <Text style={{ fontSize: 20 }}>✉️</Text>
-            <Text style={[s.contactBtnTxt, { color: G.gold }]}>Email Us</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity style={s.contactBtn} onPress={sendEmail} activeOpacity={0.8}>
+          <Text style={{ fontSize: 20 }}>✉️</Text>
+          <Text style={s.contactBtnTxt}>Email Us</Text>
+        </TouchableOpacity>
 
         {/* FAQs */}
         <Text style={s.sectionLabel}>FREQUENTLY ASKED QUESTIONS</Text>
         <View style={s.faqCard}>
           {FAQS.map((faq, i) => (
-            <View key={i}>
+            <View key={faq.q}>
               {i > 0 && <View style={{ height: 1, backgroundColor: G.borderAlt }} />}
               <TouchableOpacity
                 style={s.faqHeader}
@@ -114,38 +117,32 @@ export default function HelpSupportScreen({ navigation }) {
           ))}
         </View>
 
-        {/* Message Form */}
+        {/* Message */}
         <Text style={s.sectionLabel}>SEND A MESSAGE</Text>
         <View style={s.messageCard}>
-          <Text style={s.messageLabel}>Apni problem describe karo</Text>
+          <Text style={s.messageLabel}>Describe your problem</Text>
           <TextInput
             style={s.messageInput}
             value={message}
             onChangeText={setMessage}
-            placeholder="Yahan apni problem likhो..."
+            placeholder="Write your problem here..."
             placeholderTextColor={G.textSub}
             multiline
             numberOfLines={4}
             textAlignVertical="top"
           />
-          <View style={s.messageBtns}>
-            <TouchableOpacity style={s.msgBtn} onPress={sendWhatsApp} activeOpacity={0.8}>
-              <Text style={s.msgBtnTxt}>💬 WhatsApp</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.msgBtn, { backgroundColor: G.gold }]} onPress={sendEmail} activeOpacity={0.8}>
-              <Text style={[s.msgBtnTxt, { color: G.bg }]}>✉️ Email Karo</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity style={s.sendBtn} onPress={sendEmail} activeOpacity={0.8}>
+            <Text style={s.sendBtnTxt}>✉️  Send Email</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Support Email Display */}
+        {/* Support Email */}
         <View style={s.emailNote}>
           <Text style={{ fontSize: 14 }}>📧</Text>
           <Text style={s.emailNoteText}>
-            Direct email: <Text style={{ color: G.gold }}>{SUPPORT_EMAIL}</Text>
+            Email us at: <Text style={{ color: G.gold }}>{SUPPORT_EMAIL}</Text>
           </Text>
         </View>
-
       </ScrollView>
     </View>
   );
@@ -161,9 +158,8 @@ const makeStyles = (G) => StyleSheet.create({
   heroCard:      { backgroundColor: G.bgCard, borderRadius: 20, borderWidth: 1, borderColor: G.borderAlt, padding: 26, alignItems: 'center', marginBottom: 8 },
   heroTitle:     { fontSize: 22, fontWeight: '900', color: G.gold, marginBottom: 6 },
   heroSub:       { fontSize: 13, color: G.textSub, textAlign: 'center', lineHeight: 20 },
-  contactRow:    { flexDirection: 'row', gap: 12 },
-  contactBtn:    { flex: 1, backgroundColor: G.bgCard, borderRadius: 14, borderWidth: 1.5, padding: 16, alignItems: 'center', gap: 8 },
-  contactBtnTxt: { fontWeight: '700', fontSize: 14 },
+  contactBtn:    { backgroundColor: G.bgCard, borderRadius: 14, borderWidth: 1.5, borderColor: G.gold, padding: 16, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  contactBtnTxt: { fontWeight: '700', fontSize: 14, color: G.gold },
   faqCard:       { backgroundColor: G.bgCard, borderRadius: 16, borderWidth: 1, borderColor: G.borderAlt, overflow: 'hidden' },
   faqHeader:     { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, gap: 10 },
   faqQ:          { flex: 1, fontSize: 13, color: G.text, fontWeight: '600', lineHeight: 20 },
@@ -173,9 +169,8 @@ const makeStyles = (G) => StyleSheet.create({
   messageCard:   { backgroundColor: G.bgCard, borderRadius: 16, borderWidth: 1, borderColor: G.borderAlt, padding: 16 },
   messageLabel:  { fontSize: 12, color: G.gold, fontWeight: '600', marginBottom: 10 },
   messageInput:  { backgroundColor: G.bgInput, borderRadius: 12, borderWidth: 1, borderColor: G.border, padding: 14, color: G.text, fontSize: 13, minHeight: 100 },
-  messageBtns:   { flexDirection: 'row', gap: 10, marginTop: 12 },
-  msgBtn:        { flex: 1, backgroundColor: G.bgInput, borderRadius: 12, borderWidth: 1, borderColor: G.border, paddingVertical: 13, alignItems: 'center' },
-  msgBtnTxt:     { color: G.text, fontWeight: '700', fontSize: 13 },
-  emailNote:     { flexDirection: 'row', gap: 10, backgroundColor: G.bgCard, borderRadius: 12, borderWidth: 1, borderColor: G.borderAlt, padding: 14, marginTop: 4, alignItems: 'center' },
+  sendBtn:       { backgroundColor: G.gold, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
+  sendBtnTxt:    { color: G.bg, fontWeight: '800', fontSize: 14 },
+  emailNote:     { flexDirection: 'row', gap: 10, backgroundColor: G.bgCard, borderRadius: 12, borderWidth: 1, borderColor: G.borderAlt, padding: 14, marginTop: 16, alignItems: 'center' },
   emailNoteText: { fontSize: 13, color: G.textSub },
 });

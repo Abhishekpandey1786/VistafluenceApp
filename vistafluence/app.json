@@ -4,24 +4,17 @@
     "slug": "vistafluence",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo-icon.png",
+    "icon": "./assets/logo-icon-square.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/logo-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo-icon.png",
+        "foregroundImage": "./assets/logo-icon-square.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.vistafluence"
+      "package": "influencer.vistafluence"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,6 +23,11 @@
       "expo-secure-store",
       "expo-video",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c82d08ca-8959-4d89-a51a-efe3d0fc7ce9"
+      }
+    }
   }
 }
