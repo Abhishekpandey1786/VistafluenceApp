@@ -96,32 +96,51 @@ router.post("/pay", async (req, res) => {
     );
     data.webhook = `${bUrl}/api/instamojo/webhook`;
 
-    Instamojo.createPayment(data, async (error, response) => {
-      console.log("INSTAMOJO ERROR =>", error);
-      if (error) {
-        return res.status(400).json({
-          success: false,
-          error: error.message || error.error || JSON.stringify(error),
-        });
-      }
+Instamojo.createPayment(data, (error, response) => {
+  console.log("========== INSTAMOJO DEBUG ==========");
+  console.log("ERROR =>", error);
+  console.log("RESPONSE =>", response);
+  console.log(
+    "RESPONSE JSON =>",
+    JSON.stringify(response, null, 2)
+  );
+  console.log("====================================");
 
-      let resp = response;
-      if (typeof response === "string") {
-        resp = JSON.parse(response);
-      }
-      if (!resp.success) {
-        return res.status(400).json({
-          success: false,
-          error: resp.message || "Payment Creation Failed",
-          response: resp,
-        });
-      }
-      return res.status(200).json({
-        success: true,
-        url: resp.payment_request.longurl,
-        paymentRequestId: resp.payment_request.id,
-      });
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      error: error.message || JSON.stringify(error),
     });
+  }
+
+  let resp;
+
+  try {
+    resp = typeof response === "string"
+      ? JSON.parse(response)
+      : response;
+  } catch (e) {
+    return res.status(500).json({
+      success: false,
+      error: "Could not parse Instamojo response",
+    });
+  }
+
+  if (!resp || !resp.success || !resp.payment_request?.longurl) {
+    return res.status(400).json({
+      success: false,
+      error: "Payment link creation failed",
+      response: resp || null,
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    url: resp.payment_request.longurl,
+    paymentRequestId: resp.payment_request.id,
+  });
+});
+
   } catch (err) {
     console.error("PAY API ERROR =>", err);
     return res.status(500).json({

@@ -42,6 +42,7 @@ router.get('/', protect, async (req, res) => {
   }
 });
 
+
 router.get('/feed', protect, async (req, res) => {
   try {
     const page = Number(req.query.page) || 1;
@@ -59,6 +60,22 @@ router.get('/feed', protect, async (req, res) => {
     campaigns = await Promise.all(
       campaigns.map(async (campaign) => {
 
+        // Check if brand exists
+        if (!campaign.brand || !campaign.brand._id) {
+          return {
+            ...campaign,
+            brand: {
+              _id: null,
+              name: 'Unknown Brand',
+              companyName: 'Unknown Brand',
+              avatar: '',
+              coverImage: '',
+              verified: false
+            }
+          };
+        }
+
+        // Find brand profile
         const profile = await Profile.findOne({
           user: campaign.brand._id
         }).select('avatar coverImage brandName verified');
@@ -76,10 +93,10 @@ router.get('/feed', protect, async (req, res) => {
             companyName:
               profile?.brandName ||
               campaign.brand.companyName ||
-              campaign.brand.name,
+              campaign.brand.name ||
+              'Unknown Brand',
 
-            verified:
-              profile?.verified || false
+            verified: profile?.verified || false
           }
         };
       })
@@ -91,12 +108,15 @@ router.get('/feed', protect, async (req, res) => {
     });
 
   } catch (err) {
+    console.log('Feed API Error:', err.message);
+
     res.status(500).json({
       success: false,
       message: err.message
     });
   }
 });
+
 router.get('/brand/my', protect, authorize('brand'), async (req, res) => {
   try {
     const campaigns = await Campaign.find({ brand: req.user._id }).sort({ createdAt: -1 });
