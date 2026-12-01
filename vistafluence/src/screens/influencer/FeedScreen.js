@@ -223,8 +223,8 @@ export default function FeedScreen({ navigation }) {
         {/* ✅ Logo pe tap = scroll to top (Instagram jaisa) */}
         <TouchableOpacity onPress={scrollToTop} activeOpacity={0.7}>
           <Text style={s.logo}>
-            VISTA<Text style={{ color: G.gold }}>FLUENCE</Text>
-          </Text>
+  VISTA<Text style={{ color: G.gold }}>FLUENCE</Text>
+</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={s.notifBtn}
