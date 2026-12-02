@@ -482,7 +482,7 @@ export default function SubscriptionCheckoutScreen({ navigation, route }) {
       fetchOrders();
       Alert.alert(
         'Payment window closed',
-        'Agar paisa kat gaya hai to Payment History refresh karke dekhein ya support se contact karein.'
+        '"If the money has been deducted, please refresh your Payment History or contact support."'
       );
     }
   };
